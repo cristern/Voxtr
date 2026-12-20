@@ -199,31 +199,41 @@ struct AthleteShellRoutingTests {
     // `.connected`).
 
     @Test("notConnected shows the scan action")
+    @MainActor
     func notConnectedShowsScanAction() {
-        #expect(AthleteConnectionGateView.showsScanButton(for: .notConnected))
+        let showsScanButton = AthleteConnectionGateView.showsScanButton(for: .notConnected)
+        #expect(showsScanButton)
     }
 
     @Test("failed shows the scan action")
+    @MainActor
     func failedShowsScanAction() {
         let error = AthleteConnectionLifecycleError.shareAcceptanceOrResolutionFailed(
             NSError(domain: "test", code: 1)
         )
-        #expect(AthleteConnectionGateView.showsScanButton(for: .failed(error)))
+        let showsScanButton = AthleteConnectionGateView.showsScanButton(for: .failed(error))
+        #expect(showsScanButton)
     }
 
     @Test("lifecycleServiceNotReady now shows the scan action, never a dead end")
+    @MainActor
     func lifecycleServiceNotReadyShowsScanAction() {
-        #expect(AthleteConnectionGateView.showsScanButton(for: .lifecycleServiceNotReady))
+        let showsScanButton = AthleteConnectionGateView.showsScanButton(for: .lifecycleServiceNotReady)
+        #expect(showsScanButton)
     }
 
     @Test("connecting shows no duplicate/re-entry action")
+    @MainActor
     func connectingShowsNoScanAction() {
-        #expect(!AthleteConnectionGateView.showsScanButton(for: .connecting))
+        let showsScanButton = AthleteConnectionGateView.showsScanButton(for: .connecting)
+        #expect(!showsScanButton)
     }
 
     @Test("connected shows no scan action")
+    @MainActor
     func connectedShowsNoScanAction() {
-        #expect(!AthleteConnectionGateView.showsScanButton(for: .connected(Self.makeActor())))
+        let showsScanButton = AthleteConnectionGateView.showsScanButton(for: .connected(Self.makeActor()))
+        #expect(!showsScanButton)
     }
 
     // MARK: - AthleteDisplayIdentity.resolvedName(for:athleteRepository:)
