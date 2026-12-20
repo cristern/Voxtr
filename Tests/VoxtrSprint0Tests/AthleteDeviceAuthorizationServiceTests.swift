@@ -190,13 +190,13 @@ struct AthleteDeviceAuthorizationServiceTests {
         let (service, transport, _) = makeService(anonKey: "")
 
         await #expect(throws: AthleteDeviceAuthorizationError.gatewayConfigurationMissing) {
-            try await service.submitConnectionRequest(invitationId: Self.invitationId)
+            _ = try await service.submitConnectionRequest(invitationId: Self.invitationId)
         }
         await #expect(throws: AthleteDeviceAuthorizationError.gatewayConfigurationMissing) {
-            try await service.requestClaimChallenge(connectionRequestId: Self.requestId)
+            _ = try await service.requestClaimChallenge(connectionRequestId: Self.requestId)
         }
         await #expect(throws: AthleteDeviceAuthorizationError.gatewayConfigurationMissing) {
-            try await service.submitClaim(invitationId: Self.invitationId, connectionRequestId: Self.requestId, challengeId: Self.challengeId, nonce: Self.wellFormedNonce)
+            _ = try await service.submitClaim(invitationId: Self.invitationId, connectionRequestId: Self.requestId, challengeId: Self.challengeId, nonce: Self.wellFormedNonce)
         }
         #expect(transport.sentRequests.isEmpty)
     }
@@ -260,7 +260,7 @@ struct AthleteDeviceAuthorizationServiceTests {
             ])
 
             await #expect(throws: AthleteDeviceAuthorizationError.malformedResponse) {
-                try await service.submitConnectionRequest(invitationId: Self.invitationId)
+                _ = try await service.submitConnectionRequest(invitationId: Self.invitationId)
             }
         }
     }
@@ -272,7 +272,7 @@ struct AthleteDeviceAuthorizationServiceTests {
         let (service, transport, _) = makeService(signingKeyStore: signingKeyStore)
 
         await #expect(throws: AthleteDeviceAuthorizationError.signingKeyUnavailable) {
-            try await service.submitConnectionRequest(invitationId: Self.invitationId)
+            _ = try await service.submitConnectionRequest(invitationId: Self.invitationId)
         }
         #expect(transport.sentRequests.isEmpty)
     }
@@ -313,7 +313,7 @@ struct AthleteDeviceAuthorizationServiceTests {
         ])
 
         await #expect(throws: AthleteDeviceAuthorizationError.malformedResponse) {
-            try await service.requestClaimChallenge(connectionRequestId: Self.requestId)
+            _ = try await service.requestClaimChallenge(connectionRequestId: Self.requestId)
         }
     }
 
@@ -369,7 +369,7 @@ struct AthleteDeviceAuthorizationServiceTests {
         let (service, transport, _) = makeService(signingKeyStore: signingKeyStore)
 
         await #expect(throws: AthleteDeviceAuthorizationError.signingKeyUnavailable) {
-            try await service.submitClaim(invitationId: Self.invitationId, connectionRequestId: Self.requestId, challengeId: Self.challengeId, nonce: Self.wellFormedNonce)
+            _ = try await service.submitClaim(invitationId: Self.invitationId, connectionRequestId: Self.requestId, challengeId: Self.challengeId, nonce: Self.wellFormedNonce)
         }
         #expect(transport.sentRequests.isEmpty)
         #expect(signingKeyStore.loadOrCreateCallCount == 0)
