@@ -267,6 +267,7 @@ workflows:
             -parallel-testing-enabled NO \
             '-skip-testing:VoxtrSprint0Tests/AthleteDeviceAuthorizationSessionManagerTests/keychainStoreRoundTrips()' \
             '-skip-testing:VoxtrSprint0Tests/ParentAuthenticationServiceTests/keychainStoreRoundTrips()' \
+            '-skip-testing:VoxtrSprint0Tests/AthleteDeviceSigningKeyStoreTests/keychainStoreReturnsSameKeyAcrossCallsAndInstances()' \
             CODE_SIGN_IDENTITY=- \
             CODE_SIGNING_REQUIRED=YES \
             CODE_SIGNING_ALLOWED=YES \
@@ -287,6 +288,7 @@ workflows:
             -parallel-testing-enabled NO \
             '-only-testing:VoxtrSprint0Tests/AthleteDeviceAuthorizationSessionManagerTests/keychainStoreRoundTrips()' \
             '-only-testing:VoxtrSprint0Tests/ParentAuthenticationServiceTests/keychainStoreRoundTrips()' \
+            '-only-testing:VoxtrSprint0Tests/AthleteDeviceSigningKeyStoreTests/keychainStoreReturnsSameKeyAcrossCallsAndInstances()' \
             CODE_SIGN_IDENTITY=- \
             CODE_SIGNING_REQUIRED=YES \
             CODE_SIGNING_ALLOWED=YES \
@@ -320,7 +322,7 @@ workflows:
           # "name" attribute is the human-readable @Test display title, not
           # the method identity — "classname" carries the actual
           # "Suite/method()" identifier and is what must be matched.
-          MAIN_KEYCHAIN_OCCURRENCES=$(python3 -c "import xml.etree.ElementTree as ET; root = ET.parse('$JUNIT_OUTPUT').getroot(); ids = [tc.get('classname', '') for tc in root.iter('testcase')]; print(sum(1 for n in ids if 'keychainStoreRoundTrips' in n))")
+          MAIN_KEYCHAIN_OCCURRENCES=$(python3 -c "import xml.etree.ElementTree as ET; root = ET.parse('$JUNIT_OUTPUT').getroot(); ids = [tc.get('classname', '') for tc in root.iter('testcase')]; print(sum(1 for n in ids if 'keychainStoreRoundTrips' in n or 'keychainStoreReturnsSameKeyAcrossCallsAndInstances' in n))")
           echo "Main suite occurrences of keychainStoreRoundTrips: $MAIN_KEYCHAIN_OCCURRENCES"
           if [ "$MAIN_KEYCHAIN_OCCURRENCES" -ne 0 ]; then
             echo "FAILING BUILD: the main suite still executed keychainStoreRoundTrips — the -skip-testing selector did not actually exclude it, so this invocation is not the previously-working unhosted environment it claims to be."
@@ -339,16 +341,16 @@ workflows:
             echo "FAILING BUILD: zero tests were executed for the isolated Keychain test — it must actually run, not be silently skipped or misfiltered."
             exit 1
           fi
-          KEYCHAIN_MATCH_COUNT=$(python3 -c "import xml.etree.ElementTree as ET; root = ET.parse('$KEYCHAIN_JUNIT_OUTPUT').getroot(); ids = [tc.get('classname', '') for tc in root.iter('testcase')]; print(sum(1 for n in ids if 'keychainStoreRoundTrips' in n))")
+          KEYCHAIN_MATCH_COUNT=$(python3 -c "import xml.etree.ElementTree as ET; root = ET.parse('$KEYCHAIN_JUNIT_OUTPUT').getroot(); ids = [tc.get('classname', '') for tc in root.iter('testcase')]; print(sum(1 for n in ids if 'keychainStoreRoundTrips' in n or 'keychainStoreReturnsSameKeyAcrossCallsAndInstances' in n))")
           echo "Isolated Keychain bundle occurrences of keychainStoreRoundTrips: $KEYCHAIN_MATCH_COUNT"
-          # Two hosted tests now: AthleteDeviceAuthorizationSessionManagerTests
-          # and ParentAuthenticationServiceTests each have their own
-          # keychainStoreRoundTrips() — both need the real Keychain-capable
-          # host, so both are in the -only-testing selector list above.
-          if [ "$KEYCHAIN_MATCH_COUNT" -ne 2 ] || [ "$KEYCHAIN_TEST_COUNT" -ne 2 ]; then
-            echo "FAILING BUILD: expected exactly 2 tests, named keychainStoreRoundTrips, in the isolated Keychain bundle — found $KEYCHAIN_TEST_COUNT test(s) with $KEYCHAIN_MATCH_COUNT matching occurrence(s). The -only-testing selector is not selecting exactly (and only) the intended tests."
+          # Three real hosted Keychain tests: both existing session-store
+          # round trips and the newly registered device-signing-key round trip.
+          # Require the exact three identities below as well as their count.
+          if [ "$KEYCHAIN_MATCH_COUNT" -ne 3 ] || [ "$KEYCHAIN_TEST_COUNT" -ne 3 ]; then
+            echo "FAILING BUILD: expected exactly 3 real Keychain tests, in the isolated Keychain bundle — found $KEYCHAIN_TEST_COUNT test(s) with $KEYCHAIN_MATCH_COUNT matching occurrence(s). The -only-testing selector is not selecting exactly (and only) the intended tests."
             exit 1
           fi
+          python3 Scripts/verify_t1_native_tests.py "$JUNIT_OUTPUT" "$KEYCHAIN_JUNIT_OUTPUT"
           TOTAL_TEST_COUNT=$((MAIN_TEST_COUNT + KEYCHAIN_TEST_COUNT))
           echo "Combined executed test count: $TOTAL_TEST_COUNT (main suite: $MAIN_TEST_COUNT, isolated Keychain: $KEYCHAIN_TEST_COUNT)"
     artifacts:
@@ -723,6 +725,7 @@ workflows:
             -parallel-testing-enabled NO \
             '-skip-testing:VoxtrSprint0Tests/AthleteDeviceAuthorizationSessionManagerTests/keychainStoreRoundTrips()' \
             '-skip-testing:VoxtrSprint0Tests/ParentAuthenticationServiceTests/keychainStoreRoundTrips()' \
+            '-skip-testing:VoxtrSprint0Tests/AthleteDeviceSigningKeyStoreTests/keychainStoreReturnsSameKeyAcrossCallsAndInstances()' \
             CODE_SIGN_IDENTITY=- \
             CODE_SIGNING_REQUIRED=YES \
             CODE_SIGNING_ALLOWED=YES \
@@ -743,6 +746,7 @@ workflows:
             -parallel-testing-enabled NO \
             '-only-testing:VoxtrSprint0Tests/AthleteDeviceAuthorizationSessionManagerTests/keychainStoreRoundTrips()' \
             '-only-testing:VoxtrSprint0Tests/ParentAuthenticationServiceTests/keychainStoreRoundTrips()' \
+            '-only-testing:VoxtrSprint0Tests/AthleteDeviceSigningKeyStoreTests/keychainStoreReturnsSameKeyAcrossCallsAndInstances()' \
             CODE_SIGN_IDENTITY=- \
             CODE_SIGNING_REQUIRED=YES \
             CODE_SIGNING_ALLOWED=YES \
@@ -774,7 +778,7 @@ workflows:
           # "name" attribute is the human-readable @Test display title, not
           # the method identity — "classname" carries the actual
           # "Suite/method()" identifier and is what must be matched.
-          MAIN_KEYCHAIN_OCCURRENCES=$(python3 -c "import xml.etree.ElementTree as ET; root = ET.parse('$JUNIT_OUTPUT').getroot(); ids = [tc.get('classname', '') for tc in root.iter('testcase')]; print(sum(1 for n in ids if 'keychainStoreRoundTrips' in n))")
+          MAIN_KEYCHAIN_OCCURRENCES=$(python3 -c "import xml.etree.ElementTree as ET; root = ET.parse('$JUNIT_OUTPUT').getroot(); ids = [tc.get('classname', '') for tc in root.iter('testcase')]; print(sum(1 for n in ids if 'keychainStoreRoundTrips' in n or 'keychainStoreReturnsSameKeyAcrossCallsAndInstances' in n))")
           echo "Main suite occurrences of keychainStoreRoundTrips: $MAIN_KEYCHAIN_OCCURRENCES"
           if [ "$MAIN_KEYCHAIN_OCCURRENCES" -ne 0 ]; then
             echo "FAILING BUILD: the main suite still executed keychainStoreRoundTrips — the -skip-testing selector did not actually exclude it, so this invocation is not the previously-working unhosted environment it claims to be."
@@ -793,16 +797,16 @@ workflows:
             echo "FAILING BUILD: zero tests were executed for the isolated Keychain test — it must actually run, not be silently skipped or misfiltered."
             exit 1
           fi
-          KEYCHAIN_MATCH_COUNT=$(python3 -c "import xml.etree.ElementTree as ET; root = ET.parse('$KEYCHAIN_JUNIT_OUTPUT').getroot(); ids = [tc.get('classname', '') for tc in root.iter('testcase')]; print(sum(1 for n in ids if 'keychainStoreRoundTrips' in n))")
+          KEYCHAIN_MATCH_COUNT=$(python3 -c "import xml.etree.ElementTree as ET; root = ET.parse('$KEYCHAIN_JUNIT_OUTPUT').getroot(); ids = [tc.get('classname', '') for tc in root.iter('testcase')]; print(sum(1 for n in ids if 'keychainStoreRoundTrips' in n or 'keychainStoreReturnsSameKeyAcrossCallsAndInstances' in n))")
           echo "Isolated Keychain bundle occurrences of keychainStoreRoundTrips: $KEYCHAIN_MATCH_COUNT"
-          # Two hosted tests now: AthleteDeviceAuthorizationSessionManagerTests
-          # and ParentAuthenticationServiceTests each have their own
-          # keychainStoreRoundTrips() — both need the real Keychain-capable
-          # host, so both are in the -only-testing selector list above.
-          if [ "$KEYCHAIN_MATCH_COUNT" -ne 2 ] || [ "$KEYCHAIN_TEST_COUNT" -ne 2 ]; then
-            echo "FAILING BUILD: expected exactly 2 tests, named keychainStoreRoundTrips, in the isolated Keychain bundle — found $KEYCHAIN_TEST_COUNT test(s) with $KEYCHAIN_MATCH_COUNT matching occurrence(s). The -only-testing selector is not selecting exactly (and only) the intended tests."
+          # Three real hosted Keychain tests: both existing session-store
+          # round trips and the newly registered device-signing-key round trip.
+          # Require the exact three identities below as well as their count.
+          if [ "$KEYCHAIN_MATCH_COUNT" -ne 3 ] || [ "$KEYCHAIN_TEST_COUNT" -ne 3 ]; then
+            echo "FAILING BUILD: expected exactly 3 real Keychain tests, in the isolated Keychain bundle — found $KEYCHAIN_TEST_COUNT test(s) with $KEYCHAIN_MATCH_COUNT matching occurrence(s). The -only-testing selector is not selecting exactly (and only) the intended tests."
             exit 1
           fi
+          python3 Scripts/verify_t1_native_tests.py "$JUNIT_OUTPUT" "$KEYCHAIN_JUNIT_OUTPUT"
           TOTAL_TEST_COUNT=$((MAIN_TEST_COUNT + KEYCHAIN_TEST_COUNT))
           echo "Combined executed test count: $TOTAL_TEST_COUNT (main suite: $MAIN_TEST_COUNT, isolated Keychain: $KEYCHAIN_TEST_COUNT)"
 
