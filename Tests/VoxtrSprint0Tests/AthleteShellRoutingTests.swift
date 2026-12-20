@@ -1,4 +1,5 @@
 import Testing
+import Foundation
 import SwiftData
 import VoxtrCore
 import VoxtrCoreContracts
@@ -242,7 +243,7 @@ struct AthleteShellRoutingTests {
             timeZoneId: TimeZoneId(rawValue: "Europe/Oslo"),
             developmentStage: .parentLed
         )
-        let actor = Self.makeActor(linkedAthleteId: athlete.id)
+        let actor = Self.makeActor(linkedAthleteId: AthleteId(rawValue: athlete.id))
 
         #expect(AthleteDisplayIdentity.resolvedName(for: actor, athleteRepository: athleteRepository) == "Jon")
     }
@@ -261,7 +262,7 @@ struct AthleteShellRoutingTests {
             timeZoneId: TimeZoneId(rawValue: "Europe/Oslo"),
             developmentStage: .parentLed
         )
-        let actor = Self.makeActor(linkedAthleteId: athlete.id)
+        let actor = Self.makeActor(linkedAthleteId: AthleteId(rawValue: athlete.id))
 
         #expect(AthleteDisplayIdentity.resolvedName(for: actor, athleteRepository: athleteRepository) == "Jonas")
     }

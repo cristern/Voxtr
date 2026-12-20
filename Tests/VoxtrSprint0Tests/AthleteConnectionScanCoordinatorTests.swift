@@ -161,7 +161,7 @@ struct AthleteConnectionScanCoordinatorTests {
         let gate = Gate()
 
         let firstTask = Task { @MainActor in
-            await coordinator.handleScannedText(
+            let outcome = await coordinator.handleScannedText(
                 "https://www.icloud.com/share/abc",
                 resolveShareMetadata: { _ in
                     await resolveCounter.increment()
@@ -173,6 +173,7 @@ struct AthleteConnectionScanCoordinatorTests {
                     await acceptCounter.increment()
                 }
             )
+            return outcome == nil
         }
 
         // Guaranteed (via real suspension, never a timing guess) that the
@@ -198,9 +199,9 @@ struct AthleteConnectionScanCoordinatorTests {
         #expect(await acceptCounter.count == 0)
 
         await gate.release()
-        let firstOutcome = await firstTask.value
+        let firstSucceeded = await firstTask.value
 
-        #expect(firstOutcome == nil)
+        #expect(firstSucceeded)
         #expect(await resolveCounter.count == 1)
         #expect(await acceptCounter.count == 1)
     }
