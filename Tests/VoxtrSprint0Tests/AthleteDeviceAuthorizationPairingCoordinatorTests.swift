@@ -20,9 +20,9 @@ private final class FakePollingClock: AthleteDeviceAuthorizationPollingClock, @u
 }
 
 private final class FakeTransport: ParentAuthenticationTransport, @unchecked Sendable {
-    struct Stub {
-        let statusCode: Int
-        let body: Data
+    enum Stub {
+        case response(statusCode: Int, body: Data)
+        case networkFailure
     }
 
     /// A QUEUE per path — `claim-challenge`/`claim-submit` can be
@@ -30,25 +30,44 @@ private final class FakeTransport: ParentAuthenticationTransport, @unchecked Sen
     /// whole sequence deterministically.
     private var stubsByPath: [String: [Stub]] = [:]
     private(set) var sentPaths: [String] = []
+    private var sentRequests: [URLRequest] = []
 
     struct NoStubConfigured: Error {}
 
     func enqueue(path: String, statusCode: Int, json: [String: Any?]) {
         let cleaned = json.compactMapValues { $0 }
         let body = try! JSONSerialization.data(withJSONObject: cleaned)
-        stubsByPath[path, default: []].append(Stub(statusCode: statusCode, body: body))
+        stubsByPath[path, default: []].append(.response(statusCode: statusCode, body: body))
+    }
+
+    func enqueueNetworkFailure(path: String) {
+        stubsByPath[path, default: []].append(.networkFailure)
+    }
+
+    /// Read only after the coordinator settles. Decode the actual outbound
+    /// JSON, including requests whose responses were lost.
+    func requestBodies(path: String) throws -> [[String: String]] {
+        try sentRequests.filter { $0.url?.lastPathComponent == path }.map {
+            try JSONDecoder().decode([String: String].self, from: $0.httpBody ?? Data())
+        }
     }
 
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         let path = request.url!.lastPathComponent
         sentPaths.append(path)
+        sentRequests.append(request)
         guard var stubs = stubsByPath[path], !stubs.isEmpty else {
             throw NoStubConfigured()
         }
         let stub = stubs.removeFirst()
         stubsByPath[path] = stubs
-        let response = HTTPURLResponse(url: request.url!, statusCode: stub.statusCode, httpVersion: nil, headerFields: nil)!
-        return (stub.body, response)
+        switch stub {
+        case .response(let statusCode, let body):
+            let response = HTTPURLResponse(url: request.url!, statusCode: statusCode, httpVersion: nil, headerFields: nil)!
+            return (body, response)
+        case .networkFailure:
+            throw URLError(.networkConnectionLost)
+        }
     }
 }
 
@@ -62,6 +81,7 @@ private final class FakeSigningKeyStore: AthleteDeviceSigningKeyStoring, @unchec
     var existingKeyAvailable = true
     private(set) var loadExistingCallCount = 0
     private(set) var loadOrCreateCallCount = 0
+    private(set) var signedMessages: [Data] = []
 
     func loadOrCreateSigningKey() throws -> AthleteDeviceSigningKey {
         loadOrCreateCallCount += 1
@@ -77,7 +97,9 @@ private final class FakeSigningKeyStore: AthleteDeviceSigningKeyStoring, @unchec
     }
 
     private func makeKey() -> AthleteDeviceSigningKey {
-        AthleteDeviceSigningKey(fixedPublicKey: Data([0x04] + Array(repeating: 0xAB, count: 64)), fixedSignature: Data(repeating: 0xCD, count: 64)) { _ in }
+        AthleteDeviceSigningKey(fixedPublicKey: Data([0x04] + Array(repeating: 0xAB, count: 64)), fixedSignature: Data(repeating: 0xCD, count: 64)) { [weak self] message in
+            self?.signedMessages.append(message)
+        }
     }
 }
 
@@ -147,30 +169,46 @@ struct AthleteDeviceAuthorizationPairingCoordinatorTests {
     /// instantly) — it only waits for Swift's own task scheduler to run
     /// the already-ready continuation, which real `Task.sleep` calls are
     /// the standard way to yield for in these async tests.
-    private func waitForSettled(_ coordinator: AthleteDeviceAuthorizationPairingCoordinator, timeoutMS: Int = 2000) async {
+    @discardableResult
+    private func waitForSettled(
+        _ coordinator: AthleteDeviceAuthorizationPairingCoordinator,
+        timeoutMS: Int = 2000,
+        ignoringInitialState: AthleteDeviceAuthorizationPairingCoordinator.State? = nil
+    ) async -> Bool {
         let deadline = ContinuousClock.now.advanced(by: .milliseconds(timeoutMS))
         while ContinuousClock.now < deadline {
-            switch coordinator.state {
+            let state = coordinator.state
+            // Continue schedules an owned Task; the OLD interrupted state
+            // is not evidence that it has run. Wait for a new settled state.
+            if let ignoringInitialState, state == ignoringInitialState {
+                try? await Task.sleep(nanoseconds: 5_000_000)
+                continue
+            }
+            switch state {
             case .idle, .resuming, .reconfirmingPreviousGrant, .submitting, .awaitingApproval, .claiming:
                 try? await Task.sleep(nanoseconds: 5_000_000)
             case .authorized, .failed, .interrupted:
-                return
+                return true
             }
         }
+        Issue.record("Timed out waiting for a new settled state; got \(coordinator.state)")
+        return false
     }
 
     @Test("An invalid/unsupported scanned code is rejected with .failed, and no network request is ever sent")
     func invalidCodeNeverReachesTheNetwork() async {
         let (coordinator, transport, _, _, _) = makeCoordinator()
 
-        coordinator.beginPairing(scannedText: "not a supported code")
-        await waitForSettled(coordinator)
+        for candidate in ["not a supported code", "//invite?v=1", "https://invite?v=1", "voxtr-connect://["] {
+            coordinator.beginPairing(scannedText: candidate)
+            await waitForSettled(coordinator)
 
-        guard case .failed = coordinator.state else {
-            Issue.record("expected .failed, got \(coordinator.state)")
-            return
+            guard case .failed = coordinator.state else {
+                Issue.record("expected .failed, got \(coordinator.state)")
+                return
+            }
+            #expect(transport.sentPaths.isEmpty, "candidate: \(candidate)")
         }
-        #expect(transport.sentPaths.isEmpty)
     }
 
     @Test("A valid scan that is approved on the first poll tick completes end-to-end: submitted -> awaitingApproval -> issued -> claiming -> authorized, and the receipt records the grant")
@@ -235,8 +273,8 @@ struct AthleteDeviceAuthorizationPairingCoordinatorTests {
     }
 
     @Test("An ambiguous network failure during claim-submit retries with a FRESH challenge for the SAME request — it never resubmits connection-request-submit")
-    func ambiguousClaimFailureRetriesWithFreshChallenge() async {
-        let (coordinator, transport, _, _, _) = makeCoordinator()
+    func ambiguousClaimFailureRetriesWithFreshChallenge() async throws {
+        let (coordinator, transport, _, receiptStore, signingKeyStore) = makeCoordinator()
         transport.enqueue(path: "connection-request-submit", statusCode: 200, json: [
             "outcome": "submitted",
             "connection_request_id": Self.requestId.uuidString,
@@ -248,9 +286,10 @@ struct AthleteDeviceAuthorizationPairingCoordinatorTests {
             "nonce": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
             "expires_at": "2026-10-01T00:01:00Z",
         ])
-        // claim-submit has NO stub configured for its first call — the
-        // fake transport throws NoStubConfigured, which the service maps
-        // to .network, exercising the "ambiguous failure" path.
+        // Explicitly queue a lost transport response BEFORE the successful
+        // retry. An empty queue followed by a success stub would let the
+        // FIRST claim succeed and never exercise the ambiguous failure.
+        transport.enqueueNetworkFailure(path: "claim-submit")
         transport.enqueue(path: "claim-challenge", statusCode: 200, json: [
             "outcome": "issued",
             "challenge_id": "55555555-5555-5555-5555-555555555555",
@@ -264,15 +303,55 @@ struct AthleteDeviceAuthorizationPairingCoordinatorTests {
         ])
 
         coordinator.beginPairing(scannedText: Self.qrText)
-        await waitForSettled(coordinator)
+        guard await waitForSettled(coordinator) else {
+            coordinator.cancel()
+            return
+        }
 
         #expect(coordinator.state == .authorized(grantId: UUID(uuidString: "44444444-4444-4444-4444-444444444444")!))
-        // Exactly ONE connection-request-submit, TWO claim-challenge
-        // calls (the second is the fresh-challenge retry), and the
-        // second claim-submit succeeds.
-        #expect(transport.sentPaths.filter { $0 == "connection-request-submit" }.count == 1)
-        #expect(transport.sentPaths.filter { $0 == "claim-challenge" }.count == 2)
-        #expect(transport.sentPaths.filter { $0 == "claim-submit" }.count == 1)
+        // Both actual claim submissions count, including the lost response.
+        #expect(transport.sentPaths == ["connection-request-submit", "claim-challenge", "claim-submit", "claim-challenge", "claim-submit"])
+        let submissionBodies = try transport.requestBodies(path: "connection-request-submit")
+        #expect(submissionBodies == [[
+            "invitation_id": Self.invitationId.uuidString,
+            "device_public_key": AthleteDeviceAuthorizationService.base64UrlEncode(Data([0x04] + Array(repeating: 0xAB, count: 64))),
+        ]])
+        let challengeBodies = try transport.requestBodies(path: "claim-challenge")
+        #expect(challengeBodies == [
+            ["connection_request_id": Self.requestId.uuidString],
+            ["connection_request_id": Self.requestId.uuidString],
+        ])
+        let claimBodies = try transport.requestBodies(path: "claim-submit")
+        let challengeIds = [
+            UUID(uuidString: "33333333-3333-3333-3333-333333333333")!,
+            UUID(uuidString: "55555555-5555-5555-5555-555555555555")!,
+        ]
+        let expectedClaimBodies = challengeIds.map { challengeId in
+            [
+                "invitation_id": Self.invitationId.uuidString,
+                "connection_request_id": Self.requestId.uuidString,
+                "challenge_id": challengeId.uuidString,
+                "signature": AthleteDeviceAuthorizationService.base64UrlEncode(Data(repeating: 0xCD, count: 64)),
+            ]
+        }
+        #expect(claimBodies == expectedClaimBodies)
+        // The only key creation/retrieval for a new attempt is submission;
+        // both signatures must use the existing installation key.
+        #expect(signingKeyStore.loadOrCreateCallCount == 1)
+        #expect(signingKeyStore.loadExistingCallCount == 2)
+        let expectedMessages = [
+            AthleteDeviceAuthorizationService.canonicalMessageBytes(
+                challengeId: challengeIds[0], requestId: Self.requestId, invitationId: Self.invitationId,
+                nonce: Data((0..<32).map { UInt8($0) })
+            ),
+            AthleteDeviceAuthorizationService.canonicalMessageBytes(
+                challengeId: challengeIds[1], requestId: Self.requestId, invitationId: Self.invitationId,
+                nonce: Data((1...32).map { UInt8($0) })
+            ),
+        ]
+        #expect(signingKeyStore.signedMessages == expectedMessages)
+        #expect(receiptStore.storedReceipt?.connectionRequestId == Self.requestId)
+        #expect(receiptStore.storedReceipt?.invitationId == Self.invitationId)
     }
 
     // MARK: - Review round 3: receipts are never proof of current authorization
@@ -460,18 +539,21 @@ struct AthleteDeviceAuthorizationPairingCoordinatorTests {
     // MARK: - Review round 3: resumable interruption ("Continue connection")
 
     @Test("A transient network failure requesting a challenge is a resumable interruption, not a terminal failure — the stored display code is preserved, and continuePendingAttempt() resumes with a FRESH challenge for the SAME request/key, never resubmitting connection-request-submit")
-    func transientFailureOffersContinueWithSameRequestAndFreshChallenge() async {
+    func transientFailureOffersContinueWithSameRequestAndFreshChallenge() async throws {
         let (coordinator, transport, _, receiptStore, signingKeyStore) = makeCoordinator()
         transport.enqueue(path: "connection-request-submit", statusCode: 200, json: [
             "outcome": "submitted",
             "connection_request_id": Self.requestId.uuidString,
             "display_code": "A1B2C3",
         ])
-        // No claim-challenge stub for the first attempt at all —
-        // NoStubConfigured maps to .network, the transient failure.
+        // The initial challenge request explicitly loses its response.
+        transport.enqueueNetworkFailure(path: "claim-challenge")
 
         coordinator.beginPairing(scannedText: Self.qrText)
-        await waitForSettled(coordinator)
+        guard await waitForSettled(coordinator) else {
+            coordinator.cancel()
+            return
+        }
 
         guard case .interrupted(let displayCode) = coordinator.state else {
             Issue.record("expected .interrupted, got \(coordinator.state)")
@@ -479,6 +561,10 @@ struct AthleteDeviceAuthorizationPairingCoordinatorTests {
         }
         #expect(displayCode == "A1B2C3")
         #expect(receiptStore.storedReceipt != nil, "the receipt must still be intact after a transient interruption")
+        #expect(receiptStore.storedReceipt?.connectionRequestId == Self.requestId)
+        #expect(receiptStore.storedReceipt?.invitationId == Self.invitationId)
+        #expect(receiptStore.storedReceipt?.displayCode == "A1B2C3")
+        #expect(transport.sentPaths == ["connection-request-submit", "claim-challenge"])
 
         transport.enqueue(path: "claim-challenge", statusCode: 200, json: [
             "outcome": "issued",
@@ -492,11 +578,41 @@ struct AthleteDeviceAuthorizationPairingCoordinatorTests {
             "recovery_deadline": "2026-10-02T00:00:00Z",
         ])
 
+        let interruptedState = coordinator.state
         coordinator.continuePendingAttempt()
-        await waitForSettled(coordinator)
+        guard await waitForSettled(coordinator, ignoringInitialState: interruptedState) else {
+            coordinator.cancel()
+            return
+        }
 
         #expect(coordinator.state == .authorized(grantId: UUID(uuidString: "44444444-4444-4444-4444-444444444444")!))
-        #expect(transport.sentPaths.filter { $0 == "connection-request-submit" }.count == 1, "continuing must never resubmit the connection request")
+        #expect(transport.sentPaths == ["connection-request-submit", "claim-challenge", "claim-challenge", "claim-submit"], "continuing must request another challenge, never resubmit the connection request")
+        let submissionBodies = try transport.requestBodies(path: "connection-request-submit")
+        #expect(submissionBodies == [[
+            "invitation_id": Self.invitationId.uuidString,
+            "device_public_key": AthleteDeviceAuthorizationService.base64UrlEncode(Data([0x04] + Array(repeating: 0xAB, count: 64))),
+        ]])
+        let challengeBodies = try transport.requestBodies(path: "claim-challenge")
+        #expect(challengeBodies == [
+            ["connection_request_id": Self.requestId.uuidString],
+            ["connection_request_id": Self.requestId.uuidString],
+        ])
+        let challengeId = UUID(uuidString: "55555555-5555-5555-5555-555555555555")!
+        let claimBodies = try transport.requestBodies(path: "claim-submit")
+        #expect(claimBodies == [[
+            "invitation_id": Self.invitationId.uuidString,
+            "connection_request_id": Self.requestId.uuidString,
+            "challenge_id": challengeId.uuidString,
+            "signature": AthleteDeviceAuthorizationService.base64UrlEncode(Data(repeating: 0xCD, count: 64)),
+        ]])
+        let expectedMessage = AthleteDeviceAuthorizationService.canonicalMessageBytes(
+            challengeId: challengeId, requestId: Self.requestId, invitationId: Self.invitationId,
+            nonce: Data((0..<32).map { UInt8($0) })
+        )
+        #expect(signingKeyStore.signedMessages == [expectedMessage])
+        #expect(receiptStore.storedReceipt?.connectionRequestId == Self.requestId)
+        #expect(receiptStore.storedReceipt?.invitationId == Self.invitationId)
+        #expect(receiptStore.storedReceipt?.displayCode == "A1B2C3")
         #expect(signingKeyStore.loadOrCreateCallCount == 1, "only the ORIGINAL submission may have generated/loaded a key to start with")
         // Two calls: `continuePendingAttempt()`'s own pre-check
         // (`currentInstallationHasExistingSigningKey()`) plus the real

@@ -82,7 +82,10 @@ public enum AthleteDeviceAuthorizationQRPayload {
         guard let components = URLComponents(string: trimmed) else {
             return .failure(.notAURL)
         }
-        guard let scheme = components.scheme?.lowercased(), scheme == Self.scheme else {
+        guard let scheme = components.scheme?.lowercased() else {
+            return .failure(.notAURL)
+        }
+        guard scheme == Self.scheme else {
             return .failure(.unsupportedScheme)
         }
         guard let host = components.host?.lowercased(), host == Self.host else {
