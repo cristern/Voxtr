@@ -75,6 +75,7 @@ import Foundation
 // against a deployed Supabase project. Both remain unverified until
 // physical-device TestFlight testing.
 @Suite("Athlete Connection V1 cross-implementation P-256 fixture (review round 2)")
+@MainActor
 struct AthleteConnectionCrossImplementationFixtureTests {
 
     private static let challengeId = UUID(uuidString: "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE")!

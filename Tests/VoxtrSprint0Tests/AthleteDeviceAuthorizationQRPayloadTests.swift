@@ -51,6 +51,22 @@ struct AthleteDeviceAuthorizationQRPayloadTests {
         #expect(AthleteDeviceAuthorizationQRPayload.validate("not a url at all") == .failure(.notAURL))
     }
 
+    @Test("Unparseable or scheme-less text is not a URL; a parsed URL with another scheme is unsupported")
+    func missingSchemeAndWrongSchemeAreDistinct() {
+        let cases: [(String, AthleteDeviceAuthorizationQRPayload.ValidationError)] = [
+            ("", .notAURL),
+            ("not a url at all", .notAURL),
+            ("voxtr-connect://[", .notAURL),
+            ("invite?v=1&invitation_id=\(Self.invitationId.uuidString)", .notAURL),
+            ("//invite?v=1&invitation_id=\(Self.invitationId.uuidString)", .notAURL),
+            ("https://invite?v=1&invitation_id=\(Self.invitationId.uuidString)", .unsupportedScheme),
+            ("other://invite?v=1&invitation_id=\(Self.invitationId.uuidString)", .unsupportedScheme),
+        ]
+        for (candidate, error) in cases {
+            #expect(AthleteDeviceAuthorizationQRPayload.validate(candidate) == .failure(error), "candidate: \(candidate)")
+        }
+    }
+
     @Test("A well-formed CKShare QR (the existing, unmodified sibling flow's own payload) is rejected with .unsupportedScheme — the two payload shapes never collide")
     func existingCKShareQRIsRejected() {
         let outcome = AthleteDeviceAuthorizationQRPayload.validate("https://www.icloud.com/share/abc")

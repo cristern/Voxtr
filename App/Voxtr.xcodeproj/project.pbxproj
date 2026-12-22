@@ -89,6 +89,19 @@
 		F832ABEB73635723829B17D7 /* VoxtrReflectionDomain in Frameworks */ = {isa = PBXBuildFile; productRef = F8FB50A322E1071B349F7035 /* VoxtrReflectionDomain */; };
 		16D53890E8ADCBE63BB7F4F5 /* VoxtrCoachingDomain in Frameworks */ = {isa = PBXBuildFile; productRef = 335E17C6FA68E37AE01F9A2F /* VoxtrCoachingDomain */; };
 		4C060351F24082E0B57F964A /* VoxtrMotivationDomain in Frameworks */ = {isa = PBXBuildFile; productRef = 3E156DBDC4319849811AF2E5 /* VoxtrMotivationDomain */; };
+		E13600000000000000000001 /* AthleteConnectionCrossImplementationFixtureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D13600000000000000000001 /* AthleteConnectionCrossImplementationFixtureTests.swift */; };
+		E13600000000000000000002 /* AthleteConnectionQRCodeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D13600000000000000000002 /* AthleteConnectionQRCodeTests.swift */; };
+		E13600000000000000000003 /* AthleteConnectionScanCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D13600000000000000000003 /* AthleteConnectionScanCoordinatorTests.swift */; };
+		E13600000000000000000004 /* AthleteDeviceAuthorizationPairingCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D13600000000000000000004 /* AthleteDeviceAuthorizationPairingCoordinatorTests.swift */; };
+		E13600000000000000000005 /* AthleteDeviceAuthorizationQRPayloadTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D13600000000000000000005 /* AthleteDeviceAuthorizationQRPayloadTests.swift */; };
+		E13600000000000000000006 /* AthleteDeviceAuthorizationReauthenticationSheetPresentationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D13600000000000000000006 /* AthleteDeviceAuthorizationReauthenticationSheetPresentationTests.swift */; };
+		E13600000000000000000007 /* AthleteDeviceAuthorizationServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D13600000000000000000007 /* AthleteDeviceAuthorizationServiceTests.swift */; };
+		E13600000000000000000008 /* AthleteDeviceSigningKeyStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D13600000000000000000008 /* AthleteDeviceSigningKeyStoreTests.swift */; };
+		E13600000000000000000009 /* AthleteParticipantActivationServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D13600000000000000000009 /* AthleteParticipantActivationServiceTests.swift */; };
+		E1360000000000000000000A /* AthleteShellRoutingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1360000000000000000000A /* AthleteShellRoutingTests.swift */; };
+		E1360000000000000000000B /* CurrentSessionActorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1360000000000000000000B /* CurrentSessionActorTests.swift */; };
+		E1360000000000000000000C /* ParentSignInCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1360000000000000000000C /* ParentSignInCoordinatorTests.swift */; };
+		E1360000000000000000000D /* SiwaNonceHashingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1360000000000000000000D /* SiwaNonceHashingTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -167,6 +180,19 @@
 		5F7532EE003B461B0D11A508 /* HostedBackendConfigurationResolverTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostedBackendConfigurationResolverTests.swift; sourceTree = "<group>"; };
 		0F20AD6BBCAAAA7CCFB74324 /* AthleteDeviceAuthorizationInvitationCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AthleteDeviceAuthorizationInvitationCoordinatorTests.swift; sourceTree = "<group>"; };
 		B5D81BC13EDB5BAC6E734E36 /* ParentHydrationUploadServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParentHydrationUploadServiceTests.swift; sourceTree = "<group>"; };
+		D13600000000000000000001 /* AthleteConnectionCrossImplementationFixtureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AthleteConnectionCrossImplementationFixtureTests.swift; sourceTree = "<group>"; };
+		D13600000000000000000002 /* AthleteConnectionQRCodeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AthleteConnectionQRCodeTests.swift; sourceTree = "<group>"; };
+		D13600000000000000000003 /* AthleteConnectionScanCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AthleteConnectionScanCoordinatorTests.swift; sourceTree = "<group>"; };
+		D13600000000000000000004 /* AthleteDeviceAuthorizationPairingCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AthleteDeviceAuthorizationPairingCoordinatorTests.swift; sourceTree = "<group>"; };
+		D13600000000000000000005 /* AthleteDeviceAuthorizationQRPayloadTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AthleteDeviceAuthorizationQRPayloadTests.swift; sourceTree = "<group>"; };
+		D13600000000000000000006 /* AthleteDeviceAuthorizationReauthenticationSheetPresentationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AthleteDeviceAuthorizationReauthenticationSheetPresentationTests.swift; sourceTree = "<group>"; };
+		D13600000000000000000007 /* AthleteDeviceAuthorizationServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AthleteDeviceAuthorizationServiceTests.swift; sourceTree = "<group>"; };
+		D13600000000000000000008 /* AthleteDeviceSigningKeyStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AthleteDeviceSigningKeyStoreTests.swift; sourceTree = "<group>"; };
+		D13600000000000000000009 /* AthleteParticipantActivationServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AthleteParticipantActivationServiceTests.swift; sourceTree = "<group>"; };
+		D1360000000000000000000A /* AthleteShellRoutingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AthleteShellRoutingTests.swift; sourceTree = "<group>"; };
+		D1360000000000000000000B /* CurrentSessionActorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurrentSessionActorTests.swift; sourceTree = "<group>"; };
+		D1360000000000000000000C /* ParentSignInCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParentSignInCoordinatorTests.swift; sourceTree = "<group>"; };
+		D1360000000000000000000D /* SiwaNonceHashingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiwaNonceHashingTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -252,6 +278,19 @@
 		AA12E0566EC809CF03DA6CEE /* VoxtrSprint0Tests */ = {
 			isa = PBXGroup;
 			children = (
+				D13600000000000000000001 /* AthleteConnectionCrossImplementationFixtureTests.swift */,
+				D13600000000000000000002 /* AthleteConnectionQRCodeTests.swift */,
+				D13600000000000000000003 /* AthleteConnectionScanCoordinatorTests.swift */,
+				D13600000000000000000004 /* AthleteDeviceAuthorizationPairingCoordinatorTests.swift */,
+				D13600000000000000000005 /* AthleteDeviceAuthorizationQRPayloadTests.swift */,
+				D13600000000000000000006 /* AthleteDeviceAuthorizationReauthenticationSheetPresentationTests.swift */,
+				D13600000000000000000007 /* AthleteDeviceAuthorizationServiceTests.swift */,
+				D13600000000000000000008 /* AthleteDeviceSigningKeyStoreTests.swift */,
+				D13600000000000000000009 /* AthleteParticipantActivationServiceTests.swift */,
+				D1360000000000000000000A /* AthleteShellRoutingTests.swift */,
+				D1360000000000000000000B /* CurrentSessionActorTests.swift */,
+				D1360000000000000000000C /* ParentSignInCoordinatorTests.swift */,
+				D1360000000000000000000D /* SiwaNonceHashingTests.swift */,
 				EBB26390B97A837AB448B151 /* DomainModelTests.swift */,
 				3B8978A97683057A40946EF8 /* EventBusTests.swift */,
 				58D01CF5CF81A61955C123A3 /* ModuleRegistryTests.swift */,
@@ -510,6 +549,19 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E13600000000000000000001 /* AthleteConnectionCrossImplementationFixtureTests.swift in Sources */,
+				E13600000000000000000002 /* AthleteConnectionQRCodeTests.swift in Sources */,
+				E13600000000000000000003 /* AthleteConnectionScanCoordinatorTests.swift in Sources */,
+				E13600000000000000000004 /* AthleteDeviceAuthorizationPairingCoordinatorTests.swift in Sources */,
+				E13600000000000000000005 /* AthleteDeviceAuthorizationQRPayloadTests.swift in Sources */,
+				E13600000000000000000006 /* AthleteDeviceAuthorizationReauthenticationSheetPresentationTests.swift in Sources */,
+				E13600000000000000000007 /* AthleteDeviceAuthorizationServiceTests.swift in Sources */,
+				E13600000000000000000008 /* AthleteDeviceSigningKeyStoreTests.swift in Sources */,
+				E13600000000000000000009 /* AthleteParticipantActivationServiceTests.swift in Sources */,
+				E1360000000000000000000A /* AthleteShellRoutingTests.swift in Sources */,
+				E1360000000000000000000B /* CurrentSessionActorTests.swift in Sources */,
+				E1360000000000000000000C /* ParentSignInCoordinatorTests.swift in Sources */,
+				E1360000000000000000000D /* SiwaNonceHashingTests.swift in Sources */,
 				0D81773B3A4D4813E95F54FD /* DomainModelTests.swift in Sources */,
 				8BD2440AF1B6FEE2554279FC /* EventBusTests.swift in Sources */,
 				575618F931783B99472CCB75 /* ModuleRegistryTests.swift in Sources */,
