@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import AuthenticationServices
 
 /// Athlete Connection V1 — the modest ParentApp entry point for sign-in,
@@ -157,6 +158,9 @@ public struct ParentEnrollmentView: View {
                     }
                 }
                 .accessibilityIdentifier("parentEnrollment.workspacePicker")
+                if let selectedWorkspace {
+                    workspaceIdRow(for: selectedWorkspace)
+                }
             }
             TextField("Enrollment code", text: $code)
                 .textInputAutocapitalization(.never)
@@ -174,6 +178,32 @@ public struct ParentEnrollmentView: View {
                 Text(statusMessage)
                     .accessibilityIdentifier("parentEnrollment.statusMessage")
             }
+        }
+    }
+
+    /// The operator needs this ID to issue an enrollment code. Uses the
+    /// same `id.uuidString` that `redeemEnrollment` sends, so the copied
+    /// value always matches the workspace being enrolled. The ID is an
+    /// identifier, not a secret: only the code authorizes enrollment.
+    private func workspaceIdRow(for workspace: EnrollableWorkspace) -> some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Workspace ID")
+                Text(workspace.id.uuidString)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .textSelection(.enabled)
+                    .accessibilityIdentifier("parentEnrollment.workspaceId")
+            }
+            Spacer()
+            Button {
+                UIPasteboard.general.string = workspace.id.uuidString
+            } label: {
+                Label("Copy workspace ID", systemImage: "doc.on.doc")
+                    .labelStyle(.iconOnly)
+            }
+            .buttonStyle(.borderless)
+            .accessibilityIdentifier("parentEnrollment.copyWorkspaceIdButton")
         }
     }
 
