@@ -43,6 +43,12 @@ struct CloudKitCapabilityConfigurationTests {
         #expect((entitlements["com.apple.developer.icloud-services"] as? [String])?.contains("CloudKit") == true)
     }
 
+    @Test("ParentApp's entitlements request Sign in with Apple, which ParentEnrollmentView depends on")
+    func parentAppEntitlementsRequestSignInWithApple() throws {
+        let entitlements = try plist(atRepositoryRelativePath: "App/ParentApp/ParentApp.entitlements")
+        #expect(entitlements["com.apple.developer.applesignin"] as? [String] == ["Default"])
+    }
+
     @Test("AthleteApp's entitlements reference the SAME CloudKit container as ParentApp")
     func athleteAppEntitlementsReferenceSameContainer() throws {
         let entitlements = try plist(atRepositoryRelativePath: "App/AthleteApp/AthleteApp.entitlements")
